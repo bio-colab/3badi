@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>عَبادي — تفريغ صوتي باللهجة العراقية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#edf1ee; --surface:#ffffff; --surface2:#f4f7f5;
+    --ink:#15211c; --muted:#5c6d64; --faint:#8fa198; --line:#d8e0da;
+    --accent:#0c7a5c; --accent-ink:#ffffff; --accent-soft:#e2f0ea;
+    --live:#c0392b; --live-soft:#f9e8e5;
+    --warn:#9a6a12; --warn-soft:#f7ecd2;
+    --shadow:0 10px 30px rgba(21,33,28,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1411; --surface:#17201b; --surface2:#1d2822;
+      --ink:#e9f0ec; --muted:#a7b8ae; --faint:#71837a; --line:#2a3830;
+      --accent:#2fae87; --accent-ink:#07130e; --accent-soft:#1c332a;
+      --live:#e0654f; --live-soft:#3a211c;
+      --warn:#e0b45c; --warn-soft:#38300f;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font:inherit; cursor:pointer; min-height:44px}
+  button:disabled{cursor:default; opacity:.55}
+  main{max-width:760px; margin:0 auto; padding:22px 16px 40px}
+
+  .toprow{display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between}
+  .badge{
+    display:inline-flex; align-items:center; gap:7px;
+    background:var(--accent-soft); color:var(--accent);
+    border:1px solid var(--line); border-radius:999px;
+    padding:5px 12px; font-size:13.5px; font-weight:600;
+  }
+  .badge .code{direction:ltr; unicode-bidi:embed; font-variant-numeric:tabular-nums}
+  .ondevice{color:var(--muted); font-size:13.5px; display:inline-flex; gap:6px; align-items:center}
+  .ondevice svg{flex:none}
+
+  h1{font-size:clamp(40px,10vw,58px); line-height:1.25; margin:20px 0 2px; font-weight:700}
+  .subtitle{font-size:clamp(18px,4.5vw,22px); line-height:1.6; margin:0; font-weight:600; color:var(--accent)}
+  .lede{color:var(--muted); font-size:16px; line-height:1.8; margin:8px 0 0}
+
+  .stage{
+    margin-top:22px; background:var(--surface); border:1px solid var(--line);
+    border-radius:20px; box-shadow:var(--shadow); padding:26px 18px 20px;
+    display:flex; flex-direction:column; align-items:center; gap:14px;
+  }
+  .mic-wrap{position:relative; display:grid; place-items:center}
+  .mic-wrap::before,.mic-wrap::after{
+    content:""; position:absolute; inset:0; border-radius:50%;
+    border:2px solid var(--live); opacity:0; pointer-events:none;
+  }
+  .recording .mic-wrap::before{animation:ring 1.8s ease-out infinite}
+  .recording .mic-wrap::after{animation:ring 1.8s ease-out .9s infinite}
+  @keyframes ring{0%{transform:scale(1);opacity:.45}100%{transform:scale(1.45);opacity:0}}
+  @media (prefers-reduced-motion: reduce){
+    .recording .mic-wrap::before,.recording .mic-wrap::after{animation:none}
+  }
+  #mic{
+    width:152px; height:152px; border-radius:50%; border:none;
+    background:var(--accent); color:var(--accent-ink);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    font-size:16px; font-weight:700; line-height:1.3; padding:12px;
+    box-shadow:0 14px 28px rgba(12,122,92,.28);
+    transition:background .2s ease, transform .12s ease;
+    -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+  }
+  #mic:active{transform:scale(.97)}
+  #mic:focus-visible{outline:3px solid var(--accent); outline-offset:4px}
+  .recording #mic{background:var(--live); color:#fff; box-shadow:0 14px 28px rgba(192,57,43,.30)}
+  #mic .timer{font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; direction:ltr; min-height:1.2em}
+  #mic .timer:empty{display:none}
+
+  .level{width:min(320px,80%); height:8px; border-radius:99px; background:var(--surface2); border:1px solid var(--line); overflow:hidden}
+  .level i{display:block; height:100%; width:0%; background:var(--accent); border-radius:99px; transition:width .09s linear}
+  .recording .level i{background:var(--live)}
+
+  #status{
+    margin:0; text-align:center; color:var(--muted); font-size:15.5px; line-height:1.75;
+    min-height:1.75em; max-width:560px;
+  }
+  #status.warn{color:var(--warn)}
+  #status.error{color:var(--live)}
+  .dl{width:min(420px,100%); display:none; flex-direction:column; gap:7px}
+  .dl.show{display:flex}
+  .dl .track{height:10px; border-radius:99px; background:var(--surface2); border:1px solid var(--line); overflow:hidden}
+  .dl .fill{height:100%; width:0%; background:var(--accent); border-radius:99px; transition:width .2s ease}
+  .dl .nums{text-align:center; color:var(--muted); font-size:13.5px; font-variant-numeric:tabular-nums}
+
+  .try{
+    margin-top:16px; background:var(--surface2); border:1px dashed var(--line); border-radius:14px;
+    padding:12px 16px; color:var(--muted); font-size:15px; line-height:1.85;
+  }
+  .try b{color:var(--ink); font-weight:600}
+
+  .out-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:26px 2px 10px}
+  .out-head h2{font-size:18px; margin:0; font-weight:700}
+  .actions{display:flex; gap:8px; flex-wrap:wrap}
+  .btn{
+    display:inline-flex; align-items:center; gap:7px;
+    background:var(--surface); color:var(--ink); border:1px solid var(--line);
+    border-radius:11px; padding:8px 14px; font-size:14.5px; font-weight:600;
+    -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+  .btn.copied{background:var(--accent-soft); color:var(--accent); border-color:var(--accent)}
+
+  #out{
+    background:var(--surface); border:1px solid var(--line); border-radius:18px;
+    box-shadow:var(--shadow); padding:20px; min-height:34vh; max-height:62vh; overflow-y:auto;
+    font-size:20px; line-height:1.95; white-space:pre-wrap; overflow-wrap:anywhere;
+  }
+  #out .empty{color:var(--faint); font-size:16.5px; line-height:1.9}
+  #out .open{color:var(--ink)}
+  #out .tail{color:var(--faint)}
+  #out.dragover{outline:3px dashed var(--accent); outline-offset:-8px}
+
+  .file-row{margin-top:14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+  .file-row .hint{color:var(--muted); font-size:14px; line-height:1.7}
+  label.file{
+    display:inline-flex; align-items:center; gap:7px; min-height:44px;
+    background:var(--surface); border:1px solid var(--line); border-radius:11px;
+    padding:8px 14px; font-size:14.5px; font-weight:600; cursor:pointer;
+  }
+  label.file input{display:none}
+  label.file.disabled{opacity:.55; cursor:default}
+
+  .about{margin-top:30px; border-top:1px solid var(--line); padding-top:18px}
+  .about h2{font-size:17px; margin:0 0 12px; font-weight:700}
+  .about dl{margin:0; display:grid; gap:10px}
+  .about dl>div{display:grid; grid-template-columns:118px 1fr; gap:12px}
+  .about dt{font-size:14px; font-weight:600; line-height:1.85}
+  .about dd{margin:0; color:var(--muted); font-size:14px; line-height:1.85}
+  .about a{color:var(--accent)}
+  @media (max-width:560px){
+    .about dl>div{grid-template-columns:1fr; gap:1px}
+  }
+  .ltr{direction:ltr; unicode-bidi:embed}
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="toprow">
+    <span class="badge">العربية العراقية <span class="code">ar-IQ</span></span>
+    <span class="ondevice">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      يعمل على جهازك
+    </span>
+  </div>
+
+  <h1>عَبادي</h1>
+  <p class="subtitle">تفريغ صوتي باللهجة العراقية</p>
+  <p class="lede">اضغط زر المايكروفون وابدأ الكلام بلهجتك، وسيفرّغ عَبادي صوتك نصاً عربياً لحظة بلحظة.</p>
+
+  <section class="stage" id="stage" aria-label="التسجيل">
+    <div class="mic-wrap">
+      <button id="mic" type="button" aria-pressed="false">
+        <svg id="micIcon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="2.5" width="6" height="11" rx="3"/>
+          <path d="M5.5 11a6.5 6.5 0 0 0 13 0"/>
+          <path d="M12 17.5V21"/>
+          <path d="M8.5 21h7"/>
+        </svg>
+        <span id="micLabel">ابدأ التسجيل</span>
+        <span class="timer" id="timer"></span>
+      </button>
+    </div>
+    <div class="level" aria-hidden="true"><i id="levelFill"></i></div>
+    <p id="status" role="status" aria-live="polite">جاهز. أول ضغطة تنزّل عَبادي (نحو 31 ميغابايت)، وبعدها يبدأ التسجيل.</p>
+    <div class="dl" id="dl">
+      <div class="track"><div class="fill" id="dlFill"></div></div>
+      <div class="nums" id="dlNums"></div>
+    </div>
+  </section>
+
+  <div class="try">جرّب تقول: <b>«هذي التجربة بيها كلمات عراقية، جان المفروض النموذج يفهمها، والمادة مية وأربعين من الدستور بعدها ما تنفذت»</b></div>
+
+  <div class="out-head">
+    <h2>النص المفرَّغ</h2>
+    <div class="actions">
+      <button class="btn" id="copy" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+        <span id="copyLabel">انسخ النص</span>
+      </button>
+      <button class="btn" id="clear" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
+        امسح
+      </button>
+    </div>
+  </div>
+  <div id="out" aria-label="النص المفرغ"><span class="empty">سيظهر النص هنا أثناء كلامك. الكلمات الباهتة ما تزال قيد المراجعة، وتثبت بعد لحظة.</span></div>
+
+  <div class="file-row">
+    <label class="file" id="fileLabel">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>
+      فرِّغ ملفاً صوتياً
+      <input type="file" id="file" accept="audio/*">
+    </label>
+    <span class="hint">بديل إن لم يعمل المايكروفون: اختر ملفاً صوتياً، أو اسحبه وأفلته فوق صندوق النص.</span>
+  </div>
+
+  <section class="about" aria-labelledby="aboutTitle">
+    <h2 id="aboutTitle">عن عَبادي</h2>
+    <dl>
+      <div>
+        <dt>النموذج</dt>
+        <dd><span class="ltr">TinyASR</span> العربي من <span class="ltr">Telegram</span>، مضبوط هنا على العراقية <span class="ltr">ar-IQ</span> وحدها؛ الحزمة تدعم الفصحى و11 لهجة.</dd>
+      </div>
+      <div>
+        <dt>الحجم والخصوصية</dt>
+        <dd>نحو 31 ميغابايت يُنزَّل عند أول استخدام، ثم يعمل داخل المتصفح بتقنية <span class="ltr">WebAssembly</span>، وصوتك لا يغادر جهازك.</dd>
+      </div>
+      <div>
+        <dt>قياس فعلي</dt>
+        <dd>تعليق صوتي عراقي طوله <span class="ltr">168.95</span> ثانية فُرِّغ في <span class="ltr">50.9</span> ثانية، وكتب اللهجة كما نُطقت: بيها، جان، هذي.</dd>
+      </div>
+      <div>
+        <dt>الترخيص والمصدر</dt>
+        <dd><span class="ltr">GPL-3.0-or-later</span> — <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">المصدر على <span class="ltr">GitHub</span></a></dd>
+      </div>
+    </dl>
+  </section>
+</main>
+
+<script id="worker-src" type="text/plain">
+// Abbadi (TinyASR) engine worker: single-threaded WebAssembly, Iraqi Arabic (ar-IQ) only.
+// Messages in:  init {wasm, vad, para} | model {buf} | start | audio {x, seq} | stop
+// Messages out: ready | loaded | started | events {ev, seq} | stopped | error {text}
+let x = null;        // wasm exports
+let MEM = null;      // exports.memory (re-read .buffer after every call: it grows)
+let vad = null, para = null;
+let M = 0;           // tinyasr_models pointer
+let S = 0;           // session pointer
+const BEAM = 1;      // greedy for live mic, as the upstream demo; beam 4 is ~20% slower in wasm
+const LANG = "ar-IQ";
+
+const mem = () => new Uint8Array(MEM.buffer);
+function str(p) {
+  if (!p) return null;
+  const m = mem(); let e = p;
+  while (m[e]) e++;
+  return new TextDecoder().decode(m.slice(p, e));
+}
+function put(b) { const p = x.tinyasr_alloc(b.length); mem().set(b, p); return [p, b.length]; }
+function free(a) { x.tinyasr_dealloc(a[0], a[1]); }
+function withPcm(a, f) {
+  const p = x.tinyasr_alloc(a.length * 4);
+  new Float32Array(MEM.buffer, p, a.length).set(a);
+  try { return f(p); } finally { x.tinyasr_dealloc(p, a.length * 4); }
+}
+function loadModel(buf) {
+  const a = put(new Uint8Array(buf)), v = put(vad), err = x.tinyasr_alloc(256);
+  mem()[err] = 0;
+  const m = x.tinyasr_load(a[0], a[1], v[0], v[1], err, 256);
+  free(a); free(v);
+  const e = str(err); x.tinyasr_dealloc(err, 256);
+  if (!m) throw new Error(e || "could not load Abbadi");
+  if (para) {
+    const pb = put(para), pe = x.tinyasr_alloc(256);
+    mem()[pe] = 0;
+    x.tinyasr_set_para(m, pb[0], pb[1], pe, 256);   // optional: failure only loses paragraph breaks
+    free(pb); x.tinyasr_dealloc(pe, 256);
+  }
+  M = m;
+}
+function startSession() {
+  stopSession(false);
+  const l = put(new TextEncoder().encode(LANG + "\0")), err = x.tinyasr_alloc(512);
+  mem()[err] = 0;
+  const s = x.tinyasr_session_new(M, l[0], x.tinyasr_clock(), BEAM, 0, err, 512);
+  const e = str(err);
+  free(l); x.tinyasr_dealloc(err, 512);
+  if (!s) throw new Error(e || "could not start a recognition session");
+  S = s;
+}
+function stopSession(post) {
+  if (!S) return;
+  const ev = JSON.parse(str(x.tinyasr_session_finish(S)));
+  x.tinyasr_session_free(S); S = 0;
+  if (post) postMessage({ type: "events", ev: ev, seq: -1 });
+}
+onmessage = function (ev) {
+  const m = ev.data;
+  try {
+    if (m.type === "init") {
+      vad = new Uint8Array(m.vad);
+      para = m.para ? new Uint8Array(m.para) : null;
+      x = new WebAssembly.Instance(
+        new WebAssembly.Module(m.wasm),
+        { env: { now: function () { return performance.now() / 1000; } } }
+      ).exports;
+      MEM = x.memory;
+      postMessage({ type: "ready" });
+    } else if (m.type === "model") {
+      const t = performance.now();
+      loadModel(m.buf);
+      postMessage({ type: "loaded", ms: performance.now() - t });
+    } else if (m.type === "start") {
+      startSession();
+      postMessage({ type: "started" });
+    } else if (m.type === "audio") {
+      let evs = [];
+      if (S) evs = JSON.parse(str(withPcm(m.x, function (p) { return x.tinyasr_session_push(S, p, m.x.length); })));
+      postMessage({ type: "events", ev: evs, seq: m.seq });
+    } else if (m.type === "stop") {
+      stopSession(true);
+      postMessage({ type: "stopped" });
+    }
+  } catch (err) {
+    postMessage({ type: "error", text: String((err && err.stack) || err) });
+  }
+};
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var micBtn = $("mic"), micLabel = $("micLabel"), timerEl = $("timer"),
+      statusEl = $("status"), outEl = $("out"), stageEl = $("stage"),
+      dlEl = $("dl"), dlFill = $("dlFill"), dlNums = $("dlNums"),
+      levelFill = $("levelFill"), fileInput = $("file"), fileLabel = $("fileLabel");
+
+  var WASM_RELAXED = "web/tinyasr-relaxed.wasm";
+  var WASM_PLAIN   = "web/tinyasr.wasm";
+  var MODEL_URL = "models/ar.tzf.gz";
+  var VAD_URL   = "models/silero_vad.onnx.gz";
+  var PARA_URL  = "models/tinypar.tpar.gz";
+  var MODEL_MB = 31.3;
+
+  var state = "idle";        // idle | loading | recording | stopping | file
+  var modelReady = false;
+  var worker = null;
+  var waiters = {};          // type -> [resolve]
+  var seqWaiters = {};       // seq -> resolve
+  var seqCounter = 0;
+
+  // ---- transcript state ----
+  var paras = [[]];          // committed words, one array per recording/file
+  var openW = [], tailW = []; // live uncommitted words from "partial" events
+  var follow = true;
+  outEl.addEventListener("scroll", function () {
+    follow = outEl.scrollTop + outEl.clientHeight >= outEl.scrollHeight - 40;
+  });
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function wordsHtml(ws) {
+    var h = "";
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      if (w.text === "\n" || w.text === "\n\n") { h += w.text; continue; }
+      h += (i && !w.join ? " " : "") + esc(w.text);
+    }
+    return h;
+  }
+  function wordsText(ws) {
+    var t = "";
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      if (w.text === "\n" || w.text === "\n\n") { t += w.text; continue; }
+      t += (i && !w.join ? " " : "") + w.text;
+    }
+    return t;
+  }
+  function hasText() {
+    return paras.some(function (p) { return p.length; }) || openW.length || tailW.length;
+  }
+  function render() {
+    if (!hasText()) {
+      outEl.innerHTML = '<span class="empty">سيظهر النص هنا أثناء كلامك. الكلمات الباهتة ما تزال قيد المراجعة، وتثبت بعد لحظة.</span>';
+      return;
+    }
+    var parts = [];
+    paras.forEach(function (p) { if (p.length) parts.push(wordsHtml(p)); });
+    var html = parts.join("\n\n");
+    if (openW.length) html += (html && !openW[0].join ? " " : "") + '<span class="open">' + wordsHtml(openW) + "</span>";
+    if (tailW.length) html += ((html || openW.length) && !tailW[0].join ? " " : "") + '<span class="tail">' + wordsHtml(tailW) + "</span>";
+    outEl.innerHTML = html;
+    if (follow) outEl.scrollTop = outEl.scrollHeight;
+  }
+  function plainText() {
+    var parts = [];
+    paras.forEach(function (p) { if (p.length) parts.push(wordsText(p)); });
+    var t = parts.join("\n\n");
+    if (openW.length) t += (t && !openW[0].join ? " " : "") + wordsText(openW);
+    if (tailW.length) t += ((t || openW.length) && !tailW[0].join ? " " : "") + wordsText(tailW);
+    return t.trim();
+  }
+  function newPara() {
+    if (paras[paras.length - 1].length) paras.push([]);
+    openW = []; tailW = [];
+  }
+  function applyEvents(evs) {
+    var changed = false;
+    (evs || []).forEach(function (e) {
+      if (e.type === "commit") {
+        paras[paras.length - 1].push.apply(paras[paras.length - 1], e.words || []);
+        openW = []; tailW = []; changed = true;
+      } else if (e.type === "replace") {
+        var cur = paras[paras.length - 1];
+        cur.splice.apply(cur, [0, cur.length].concat(e.words || []));
+        openW = []; tailW = []; changed = true;
+      } else if (e.type === "partial") {
+        openW = e.open || []; tailW = e.tail || []; changed = true;
+      }
+    });
+    if (changed) render();
+  }
+
+  // ---- status helpers ----
+  function setStatus(text, kind) {
+    statusEl.textContent = text;
+    statusEl.className = kind || "";
+  }
+  function setBusyUI() {
+    var busy = state === "loading" || state === "stopping" || state === "file";
+    micBtn.disabled = busy;
+    fileInput.disabled = busy || state === "recording";
+    fileLabel.classList.toggle("disabled", fileInput.disabled);
+    stageEl.classList.toggle("recording", state === "recording");
+    micBtn.setAttribute("aria-pressed", state === "recording" ? "true" : "false");
+    micLabel.textContent =
+      state === "recording" ? "أوقف التسجيل" :
+      state === "loading" ? "جارٍ التجهيز…" :
+      state === "stopping" ? "جارٍ الإنهاء…" :
+      state === "file" ? "جارٍ التفريغ…" : "ابدأ التسجيل";
+    if (state !== "recording") { timerEl.textContent = ""; levelFill.style.width = "0%"; }
+  }
+
+  // ---- worker plumbing ----
+  function waitFor(type) {
+    return new Promise(function (resolve) {
+      (waiters[type] = waiters[type] || []).push(resolve);
+    });
+  }
+  function ensureWorker() {
+    if (worker) return worker;
+    var src = URL.createObjectURL(new Blob([$("worker-src").textContent], { type: "text/javascript" }));
+    worker = new Worker(src);
+    // WebKit still needs the blob after the Worker constructor returns.
+    var release = function () { URL.revokeObjectURL(src); };
+    worker.addEventListener("message", release, { once: true });
+    worker.addEventListener("error", release, { once: true });
+    worker.onmessage = function (ev) {
+      var m = ev.data;
+      if (m.type === "events") {
+        applyEvents(m.ev);
+        if (m.seq >= 0 && seqWaiters[m.seq]) { seqWaiters[m.seq](); delete seqWaiters[m.seq]; }
+      } else if (m.type === "error") {
+        setStatus("حدث خطأ في عَبادي: " + m.text, "error");
+        Object.keys(waiters).forEach(function (t) {
+          waiters[t].forEach(function (r) { r(null); }); delete waiters[t];
+        });
+        Object.keys(seqWaiters).forEach(function (s) { seqWaiters[s](); delete seqWaiters[s]; });
+      } else if (waiters[m.type]) {
+        waiters[m.type].forEach(function (r) { r(m); });
+        delete waiters[m.type];
+      }
+    };
+    worker.onerror = function (e) {
+      setStatus("تعذّر تشغيل عَبادي داخل المتصفح" + (e.message ? ": " + e.message : "") + ". جرّب متصفح Chrome.", "error");
+    };
+    return worker;
+  }
+
+  // ---- fetching Abbadi ----
+  function fetchBuf(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error(url + ": " + r.status);
+      return r.arrayBuffer();
+    });
+  }
+  function gunzip(buf) {
+    var b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+    if (b[0] !== 0x1f || b[1] !== 0x8b) return Promise.resolve(buf);
+    return new Response(
+      new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))
+    ).arrayBuffer();
+  }
+  function pickWasm() {
+    return fetchBuf(WASM_RELAXED).catch(function () { return null; }).then(function (b) {
+      if (b && WebAssembly.validate(b)) return b;
+      return fetchBuf(WASM_PLAIN);
+    });
+  }
+  function fetchModelWithProgress() {
+    dlEl.classList.add("show");
+    dlFill.style.width = "0%";
+    dlNums.textContent = "0.0 / " + MODEL_MB.toFixed(1) + " ميغابايت";
+    return fetch(MODEL_URL).then(function (r) {
+      if (!r.ok) throw new Error("model: " + r.status);
+      var total = +r.headers.get("content-length") || MODEL_MB * 1e6;
+      if (!r.body || !r.body.getReader) return r.arrayBuffer();
+      var rd = r.body.getReader(), parts = [], got = 0;
+      function step() {
+        return rd.read().then(function (res) {
+          if (res.done) return new Blob(parts).arrayBuffer();
+          parts.push(res.value); got += res.value.length;
+          var pct = Math.min(100, (100 * got) / total);
+          dlFill.style.width = pct.toFixed(1) + "%";
+          dlNums.textContent = (got / 1e6).toFixed(1) + " / " + (total / 1e6).toFixed(1) + " ميغابايت (" + pct.toFixed(0) + "٪)";
+          return step();
+        });
+      }
+      return step();
+    });
+  }
+  function ensureModel() {
+    if (modelReady) return Promise.resolve();
+    setStatus("جارٍ تنزيل عَبادي وتجهيزه… أول مرة فقط.");
+    var wasmP = pickWasm();
+    var vadP = fetchBuf(VAD_URL).then(gunzip);
+    var paraP = fetchBuf(PARA_URL).then(gunzip).catch(function () { return null; });
+    var modelP = fetchModelWithProgress().then(gunzip);
+    return Promise.all([wasmP, vadP, paraP, modelP]).then(function (parts) {
+      var wasm = parts[0], vad = parts[1], para = parts[2], model = parts[3];
+      dlNums.textContent = "اكتمل التنزيل، جارٍ تجهيز عَبادي…";
+      var w = ensureWorker();
+      var readyP = waitFor("ready");
+      var transfer = [wasm, vad]; if (para) transfer.push(para);
+      w.postMessage({ type: "init", wasm: wasm, vad: vad, para: para }, transfer);
+      return readyP.then(function (ready) {
+        if (!ready) throw new Error("worker");
+        var loadedP = waitFor("loaded");
+        w.postMessage({ type: "model", buf: model }, [model]);
+        return loadedP;
+      });
+    }).then(function (loaded) {
+      dlEl.classList.remove("show");
+      if (!loaded) throw new Error("worker");
+      modelReady = true;
+    }).catch(function (err) {
+      dlEl.classList.remove("show");
+      throw err;
+    });
+  }
+
+  // ---- microphone ----
+  var mic = null; // {stream, ctx, node, srcNode}
+  var recStartedAt = 0, timerInt = null;
+  var heardSamples = 0, peakSeen = 0, warnedSilent = false;
+
+  function fmtTime(ms) {
+    var s = Math.floor(ms / 1000);
+    return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+  }
+  function onChunk(x) {
+    var peak = 0;
+    for (var i = 0; i < x.length; i++) { var a = Math.abs(x[i]); if (a > peak) peak = a; }
+    levelFill.style.width = Math.min(100, peak * 160).toFixed(0) + "%";
+    heardSamples += x.length;
+    if (peak > peakSeen) peakSeen = peak;
+    if (!warnedSilent && heardSamples >= 2 * 16000 && peakSeen < 0.001) {
+      warnedSilent = true;
+      setStatus("لا يصل أي صوت من المايكروفون حتى الآن. تأكد أنه غير مكتوم وأنك تتكلم في المايك الصحيح، أو جرّب فتح الصفحة في Chrome.", "warn");
+    } else if (warnedSilent && peak > 0.01) {
+      warnedSilent = false;
+      setStatus("يصل الصوت الآن. تكلّم، والنص يظهر أسفل الصفحة.");
+    }
+    var seq = ++seqCounter;
+    worker.postMessage({ type: "audio", x: x, seq: seq }, [x.buffer]);
+  }
+
+  var WORKLET_SRC =
+    'class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.t=0;this.p=0;this.q=0;this.o=[]}' +
+    'process(i){const c=i[0][0];if(!c)return true;const r=this.r,n=c.length,x=new Float32Array(n);' +
+    'for(let j=0;j<n;j++){const a=j>0?c[j-1]:this.p,b=c[j],d=j+1<n?c[j+1]:c[j];x[j]=r>=2?(a+b+d)/3:b}' +
+    'let t=this.t;while(t<n-1){const k=Math.floor(t),f=t-k,a=k<0?this.q:x[k];this.o.push(a+(x[k+1]-a)*f);t+=r}' +
+    'this.t=t-n;this.p=c[n-1];this.q=x[n-1];' +
+    'if(this.o.length>=640){const o=Float32Array.from(this.o);this.o=[];this.port.postMessage(o,[o.buffer])}return true}}' +
+    'registerProcessor("p",P)';
+
+  function openMic() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return Promise.reject(new Error("unsupported"));
+    }
+    // Raw audio: Abbadi was trained on it; browser echo/noise/gain processing hurts it.
+    // Device sample rate (not a forced 16 kHz context, which is silence on some 48 kHz inputs);
+    // the worklet resamples to 16 kHz.
+    return navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    }).then(function (stream) {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var srcNode = ctx.createMediaStreamSource(stream);
+      function finish(node) {
+        if (ctx.state === "suspended") return ctx.resume().then(function () { return { stream: stream, ctx: ctx, node: node, srcNode: srcNode }; });
+        return { stream: stream, ctx: ctx, node: node, srcNode: srcNode };
+      }
+      if (ctx.audioWorklet && window.AudioWorkletNode) {
+        return ctx.audioWorklet.addModule(
+          URL.createObjectURL(new Blob([WORKLET_SRC], { type: "text/javascript" }))
+        ).then(function () {
+          var node = new AudioWorkletNode(ctx, "p");
+          node.port.onmessage = function (ev) { if (state === "recording") onChunk(ev.data); };
+          srcNode.connect(node);
+          return finish(node);
+        }).catch(function () { return scriptProcessorFallback(ctx, stream, srcNode, finish); });
+      }
+      return scriptProcessorFallback(ctx, stream, srcNode, finish);
+    });
+  }
+  // Older browsers without AudioWorklet: same resampling on the main thread.
+  function scriptProcessorFallback(ctx, stream, srcNode, finish) {
+    var node = ctx.createScriptProcessor(4096, 1, 1);
+    var r = ctx.sampleRate / 16000, t = 0, prev = 0, prevX = 0, out = [];
+    node.onaudioprocess = function (ev) {
+      if (state !== "recording") return;
+      var c = ev.inputBuffer.getChannelData(0), n = c.length, x = new Float32Array(n);
+      for (var j = 0; j < n; j++) {
+        var a = j > 0 ? c[j - 1] : prev, b = c[j], d = j + 1 < n ? c[j + 1] : c[j];
+        x[j] = r >= 2 ? (a + b + d) / 3 : b;
+      }
+      while (t < n - 1) {
+        var k = Math.floor(t), f = t - k, a0 = k < 0 ? prevX : x[k];
+        out.push(a0 + (x[k + 1] - a0) * f); t += r;
+      }
+      t -= n; prev = c[n - 1]; prevX = x[n - 1];
+      if (out.length >= 640) { var o = Float32Array.from(out); out = []; onChunk(o); }
+    };
+    srcNode.connect(node);
+    node.connect(ctx.destination);
+    return finish(node);
+  }
+  function closeMic() {
+    if (!mic) return;
+    try { mic.srcNode.disconnect(); } catch (e) {}
+    try { mic.node.disconnect(); } catch (e) {}
+    mic.stream.getTracks().forEach(function (t) { t.stop(); });
+    mic.ctx.close().catch(function () {});
+    mic = null;
+  }
+
+  function startRecording() {
+    state = "loading"; setBusyUI();
+    ensureModel().then(function () {
+      setStatus("عَبادي جاهز. اسمح للمتصفح باستخدام المايكروفون إن طلب ذلك…");
+      return openMic();
+    }).then(function (m) {
+      mic = m;
+      newPara(); render();
+      heardSamples = 0; peakSeen = 0; warnedSilent = false;
+      var startedP = waitFor("started");
+      worker.postMessage({ type: "start" });
+      return startedP;
+    }).then(function (started) {
+      if (!started) throw new Error("worker");
+      state = "recording"; setBusyUI();
+      recStartedAt = Date.now();
+      timerEl.textContent = "0:00";
+      timerInt = setInterval(function () { timerEl.textContent = fmtTime(Date.now() - recStartedAt); }, 500);
+      setStatus("عَبادي يستمع الآن باللهجة العراقية. تكلّم، واضغط الزر نفسه للإيقاف.");
+    }).catch(function (err) {
+      closeMic();
+      state = "idle"; setBusyUI();
+      if (err && (err.name === "NotAllowedError" || err.name === "SecurityError")) {
+        setStatus("رُفض إذن المايكروفون. اسمح للمتصفح باستخدام المايكروفون ثم اضغط الزر من جديد؛ وإن كنت داخل متصفح التطبيق المدمج فافتح الصفحة في Chrome.", "error");
+      } else if (err && err.name === "NotFoundError") {
+        setStatus("لم يُعثر على مايكروفون في هذا الجهاز. يمكنك بدلاً من ذلك تفريغ ملف صوتي أسفل الصفحة.", "error");
+      } else if (err && err.message === "unsupported") {
+        setStatus("هذا المتصفح لا يدعم الوصول إلى المايكروفون. افتح الصفحة في Chrome، أو فرِّغ ملفاً صوتياً أسفل الصفحة.", "error");
+      } else if (!modelReady) {
+        console.error(err); setStatus("تعذّر تنزيل عَبادي أو تجهيزه. تحقق من الاتصال ثم حاول من جديد.", "error");
+      } else {
+        console.error(err); setStatus("تعذّر بدء التسجيل. حاول من جديد، أو أعد تحميل الصفحة.", "error");
+      }
+    });
+  }
+  function stopRecording() {
+    state = "stopping"; setBusyUI();
+    if (timerInt) { clearInterval(timerInt); timerInt = null; }
+    closeMic();
+    setStatus("أوقف التسجيل وأكمل المرور الأخير على الكلام…");
+    var stoppedP = waitFor("stopped");
+    worker.postMessage({ type: "stop" });
+    stoppedP.then(function () {
+      state = "idle"; setBusyUI();
+      setStatus(hasText()
+        ? "انتهى. النص جاهز للنسخ، أو اضغط الزر لتسجيل جديد يُضاف بعده."
+        : "انتهى التسجيل دون نص. جرّب الكلام أقرب إلى المايكروفون وبصوت أوضح.");
+    });
+  }
+  micBtn.addEventListener("click", function () {
+    if (state === "recording") stopRecording();
+    else if (state === "idle") startRecording();
+  });
+
+  // ---- file fallback ----
+  function transcribeFile(f) {
+    if (state !== "idle" || !f) return;
+    state = "loading"; setBusyUI();
+    ensureModel().then(function () {
+      setStatus("جارٍ قراءة الملف «" + f.name + "»…");
+      return f.arrayBuffer();
+    }).then(function (buf) {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      return ctx.decodeAudioData(buf).then(function (decoded) {
+        ctx.close().catch(function () {});
+        var frames = Math.max(1, Math.ceil(decoded.duration * 16000));
+        var off = new OfflineAudioContext(1, frames, 16000);
+        var src = off.createBufferSource();
+        src.buffer = decoded; src.connect(off.destination); src.start();
+        return off.startRendering();
+      });
+    }).then(function (rendered) {
+      var pcm = rendered.getChannelData(0);
+      newPara(); render();
+      state = "file"; setBusyUI();
+      var startedP = waitFor("started");
+      worker.postMessage({ type: "start" });
+      return startedP.then(function () {
+        var CH = 16000, off = 0;   // one second per chunk, acked by the worker
+        function step() {
+          if (off >= pcm.length) return Promise.resolve();
+          var chunk = pcm.slice(off, Math.min(off + CH, pcm.length));
+          off += chunk.length;
+          setStatus("جارٍ تفريغ الملف… " + Math.round((100 * off) / pcm.length) + "٪");
+          var seq = ++seqCounter;
+          var ack = new Promise(function (res) { seqWaiters[seq] = res; });
+          worker.postMessage({ type: "audio", x: chunk, seq: seq }, [chunk.buffer]);
+          return ack.then(step);
+        }
+        return step();
+      }).then(function () {
+        var stoppedP = waitFor("stopped");
+        worker.postMessage({ type: "stop" });
+        return stoppedP;
+      });
+    }).then(function () {
+      state = "idle"; setBusyUI();
+      setStatus(hasText() ? "انتهى تفريغ الملف. النص جاهز للنسخ." : "انتهى الملف دون نص مفهوم.");
+    }).catch(function (err) {
+      state = "idle"; setBusyUI();
+      console.error(err); setStatus("تعذّر تفريغ هذا الملف. جرّب ملفاً صوتياً بصيغة شائعة مثل WAV أو MP3 أو M4A.", "error");
+    });
+  }
+  fileInput.addEventListener("change", function () {
+    if (fileInput.files && fileInput.files[0]) transcribeFile(fileInput.files[0]);
+    fileInput.value = "";
+  });
+  ["dragenter", "dragover"].forEach(function (t) {
+    outEl.addEventListener(t, function (e) { e.preventDefault(); outEl.classList.add("dragover"); });
+  });
+  ["dragleave", "drop"].forEach(function (t) {
+    outEl.addEventListener(t, function (e) { e.preventDefault(); outEl.classList.remove("dragover"); });
+  });
+  outEl.addEventListener("drop", function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) transcribeFile(f);
+  });
+
+  // ---- copy / clear ----
+  var copyBtn = $("copy"), copyLabel = $("copyLabel"), copyTimer = null;
+  copyBtn.addEventListener("click", function () {
+    var text = plainText();
+    if (!text) { setStatus("لا يوجد نص لنسخه بعد. سجّل أولاً.", "warn"); return; }
+    function done() {
+      copyBtn.classList.add("copied");
+      copyLabel.textContent = "نُسخ ✓";
+      if (copyTimer) clearTimeout(copyTimer);
+      copyTimer = setTimeout(function () {
+        copyBtn.classList.remove("copied");
+        copyLabel.textContent = "انسخ النص";
+      }, 1800);
+    }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch (e) { setStatus("تعذّر النسخ التلقائي. حدّد النص يدوياً وانسخه.", "warn"); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else fallback();
+  });
+  $("clear").addEventListener("click", function () {
+    paras = [[]]; openW = []; tailW = []; follow = true; render();
+    if (state === "idle") setStatus("مُسح النص. اضغط زر المايكروفون لبدء تسجيل جديد.");
+  });
+
+  render();
+  setBusyUI();
+})();
+</script>
+</body>
+</html>
