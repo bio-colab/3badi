@@ -43,16 +43,4 @@ ar-Gulf, ar-IQ, ar-MA, ar-DZ, ar-TN, ar-LY, ar-SD, ar-YE, ar-MR)؛
 - أرقام صانعي النموذج للعربية: FLEURS ‏WER 5.03%، وCommon Voice 17
   ‏6.24%؛ لا يوجد قياس منشور للهجة العراقية.
 
-## المصدر والترخيص
 
-النموذج والمحرك من مشروع TinyASR:
-https://github.com/dkaraush/tinyasr و
-https://huggingface.co/TelegramMessenger/TinyASR
-(المصدر المرفق هنا عند commit ‏`39021c5`، 2026-12-23).
-
-الترخيص **GPL-3.0-or-later** للكود والنماذج معاً (انظر `LICENSE`)؛
-توزيع تطبيق يضمّنهما يلزم بنشر مصدر التطبيق. دُرِّبت النماذج أساساً
-على YODAS v3 (CC BY 3.0)، وكاشف النشاط الصوتي Silero VAD بترخيص MIT.
-
-صفحة عَبادي نفسها أُنشئت لإلياس خضر خلف، وسمّى النموذج «عَبادي»
-في 2026-12-27.
